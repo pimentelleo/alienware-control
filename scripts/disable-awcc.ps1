@@ -34,6 +34,7 @@ $awccProcessNames = @(
     'AWPerformance.SCSubAgent',
     'AWPerformance.UCSubAgent',
     'AlienFXSubAgent',
+    'GameEyeApp',
     'Dell.CoreServices.Client',
     'Dell.TechHub',
     'XtuService',

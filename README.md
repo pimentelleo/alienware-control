@@ -38,11 +38,15 @@ AlienControl.exe --stealth on|off
    ```powershell
    .\scripts\disable-awcc.ps1
    ```
-3. Para restaurar o AWCC a qualquer momento:
+3. Debloat completo Dell + AWCC + XTU (telemetria, SupportAssist, TechHub, subagentes e processos residuais — útil após atualizações MSI/Dell):
+   ```powershell
+   .\scripts\enforce-dell-debloat.ps1
+   ```
+4. Para restaurar o AWCC a qualquer momento:
    ```powershell
    .\scripts\restore-awcc.ps1
    ```
-4. Para desinstalar o AlienControl:
+5. Para desinstalar o AlienControl:
    ```powershell
    .\scripts\uninstall.ps1
    ```
