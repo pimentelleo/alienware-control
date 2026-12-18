@@ -20,7 +20,15 @@ $servicesToDisable = @(
     'DellConnectedServiceDelivery',
     'DellTechHub',
     'XTU3SERVICE',
-    'AWCCService'
+    'AWCCService',
+    'IgoAudioService'
+)
+
+# Kernel drivers disabled for next boot only (never stopped live to avoid dangling KMDF/pool teardown crashes)
+$kernelDriversToDisable = @(
+    'IntelGNA',      # gna.sys KMDF tag 'Inte' 208B/request Non-Paged Pool leak
+    'XTUComponent',  # iocbios2.sys (legacy Intel XTU kernel driver)
+    'DCSDDriver'     # Dell Connected Service Delivery kernel driver
 )
 
 $baseReg = 'HKLM:\SOFTWARE\Dell\Dell TechHub\AgentRegistration'
@@ -74,6 +82,20 @@ foreach ($svcName in $servicesToDisable) {
     }
 }
 
+$rebootNeeded = $false
+foreach ($drvName in $kernelDriversToDisable) {
+    $regPath = "HKLM:\SYSTEM\CurrentControlSet\Services\$drvName"
+    if (Test-Path $regPath) {
+        $curStart = (Get-ItemProperty -Path $regPath -Name 'Start' -ErrorAction SilentlyContinue).Start
+        if ($curStart -ne 4) {
+            Write-Host "Desativando driver de kernel para o proximo boot: $drvName (Start=$curStart -> 4)" -ForegroundColor Yellow
+            & sc.exe config $drvName start= disabled | Out-Null
+            $changed++
+            $rebootNeeded = $true
+        }
+    }
+}
+
 foreach ($guid in $subAgentsToDisable.Keys) {
     $keyPath = Join-Path $baseReg $guid
     if (Test-Path $keyPath) {
@@ -94,10 +116,13 @@ Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -in $b
 }
 
 if ($changed -eq 0) {
-    Write-Host "`nTudo ja esta limpo! Nenhum processo/servico Dell ou AWCC ativo." -ForegroundColor Green
+    Write-Host "`nTudo ja esta limpo! Nenhum processo/servico Dell, AWCC ou driver vazando ativo." -ForegroundColor Green
 } else {
     Write-Log "Debloat completo executado ($changed ajustes)."
-    Write-Host "`nConcluido! Todos os servicos/subagentes Dell/AWCC/XTU desativados." -ForegroundColor Green
+    Write-Host "`nConcluido! Todos os servicos/subagentes/drivers configurados." -ForegroundColor Green
+    if ($rebootNeeded) {
+        Write-Host "NOTA: Os drivers de kernel desativados (IntelGNA/XTUComponent/DCSDDriver) deixarao de carregar no proximo reboot." -ForegroundColor Cyan
+    }
 }
 
 $os = Get-CimInstance Win32_OperatingSystem
